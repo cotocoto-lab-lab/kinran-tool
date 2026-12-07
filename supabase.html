@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>キングダム乱 武将管理ツール (クラウド共有版)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Supabase JS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .rarity-LG {
+            background: linear-gradient(135deg, #f59e0b, #ef4444, #8b5cf6, #3b82f6);
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+        }
+        .rarity-UR {
+            background: linear-gradient(135deg, #d97706, #b45309);
+            color: #fef3c7;
+            border: 1px solid #fbbf24;
+        }
+        .rarity-SR {
+            background: linear-gradient(135deg, #7e22ce, #581c87);
+            color: #f3e8ff;
+            border: 1px solid #c084fc;
+        }
+        .rarity-R {
+            background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+            color: #dbeafe;
+        }
+        .rarity-N {
+            background: linear-gradient(135deg, #475569, #334155);
+            color: #f1f5f9;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-amber-500 selection:text-slate-900">
+
+    <!-- トースト通知エリア -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ヘッダー -->
+    <header class="bg-slate-900 border-b border-amber-500/30 sticky top-0 z-30 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-red-800 to-amber-600 flex items-center justify-center shadow-inner border border-amber-400/50">
+                    <i class="fa-solid fa-chess-king text-amber-200 text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-wider text-amber-400 flex items-center gap-2">
+                        キングダム乱 <span class="text-slate-100 font-medium text-base sm:text-lg">武将管理ツール</span>
+                        <span id="sync-badge" class="text-[11px] font-normal px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-notch fa-spin text-amber-400"></i> 接続中...
+                        </span>
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">クラウド同期対応・リアルタイム共有モード</p>
+                </div>
+            </div>
+
+            <!-- アクションボタン群 -->
+            <div class="flex items-center gap-2">
+                <button onclick="fetchCharacters(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg text-sm flex items-center gap-1.5 transition" title="最新データを再取得">
+                    <i class="fa-solid fa-rotate text-sky-400"></i>
+                    <span class="hidden md:inline">更新</span>
+                </button>
+                <button onclick="openModal()" class="bg-amber-600 hover:bg-amber-500 text-white font-semibold px-3 sm:px-4 py-2 rounded-lg text-sm flex items-center gap-2 transition shadow-md shadow-amber-900/20">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>武将を追加</span>
+                </button>
+                <div class="relative group">
+                    <button id="data-menu-btn" onclick="toggleDataMenu()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg text-sm flex items-center gap-2 transition">
+                        <i class="fa-solid fa-database text-amber-400"></i>
+                        <span class="hidden sm:inline">データ管理</span>
+                        <i class="fa-solid fa-chevron-down text-xs"></i>
+                    </button>
+                    <div id="data-menu" class="hidden absolute right-0 mt-2 w-56 bg-slate-800 border border-slate-700 rounded-xl shadow-xl py-2 z-40">
+                        <button onclick="exportData()" class="w-full text-left px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 flex items-center gap-2">
+                            <i class="fa-solid fa-download text-emerald-400 w-4"></i> JSONエクスポート
+                        </button>
+                        <label class="w-full text-left px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-upload text-blue-400 w-4"></i> JSONインポート(一括登録)
+                            <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)">
+                        </label>
+                        <div class="border-t border-slate-700 my-1"></div>
+                        <button onclick="loadSampleData()" class="w-full text-left px-4 py-2 text-sm text-amber-300 hover:bg-slate-700 flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles w-4"></i> サンプル武将を追加
+                        </button>
+                        <button onclick="confirmClearAll()" class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-slate-700 flex items-center gap-2">
+                            <i class="fa-solid fa-trash-can w-4"></i> 全データ削除
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 設定未完了時の警告バナー -->
+    <div id="config-warning" class="hidden bg-red-950/90 border-b border-red-500/50 px-4 py-3 text-center text-sm text-red-200">
+        <i class="fa-solid fa-triangle-exclamation text-amber-400 mr-1"></i>
+        <strong>Supabaseの接続設定が未入力です！</strong> HTMLファイル内の <code>SUPABASE_URL</code> と <code>SUPABASE_ANON_KEY</code> を書き換えてください。
+    </div>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 統計ダッシュボード -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-400">登録武将数</p>
+                    <p class="text-2xl font-bold text-slate-100 mt-1" id="stat-total">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-400">所持済 / 未所持</p>
+                    <p class="text-2xl font-bold text-emerald-400 mt-1"><span id="stat-owned">0</span> <span class="text-sm font-normal text-slate-500">/ <span id="stat-unowned">0</span></span></p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-emerald-950/50 flex items-center justify-center text-emerald-400">
+                    <i class="fa-solid fa-user-check"></i>
+                </div>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-400">LG武将数 (所持)</p>
+                    <p class="text-2xl font-bold text-amber-400 mt-1" id="stat-lg">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-amber-950/50 flex items-center justify-center text-amber-400">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-400">裏スキル極 / 解放</p>
+                    <p class="text-2xl font-bold text-purple-400 mt-1" id="stat-ura">0</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-purple-950/50 flex items-center justify-center text-purple-400">
+                    <i class="fa-solid fa-fire"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- フィルター＆検索バー -->
+        <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3 shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-4 relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="filter-search" oninput="renderCharacters()" placeholder="武将名・メモで検索..." class="w-full bg-slate-950 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                </div>
+                <div class="md:col-span-2">
+                    <select id="filter-rarity" onchange="renderCharacters()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-amber-500">
+                        <option value="ALL">レアリティ: 全て</option>
+                        <option value="LG">LG</option>
+                        <option value="UR">UR</option>
+                        <option value="SR">SR</option>
+                        <option value="R">R</option>
+                        <option value="N">N</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <select id="filter-type" onchange="renderCharacters()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-amber-500">
+                        <option value="ALL">兵種: 全て</option>
+                        <option value="盾兵">盾兵</option>
+                        <option value="歩兵">歩兵</option>
+                        <option value="騎兵">騎兵</option>
+                        <option value="弓兵">弓兵</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <select id="filter-faction" onchange="renderCharacters()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-amber-500">
+                        <option value="ALL">所属: 全て</option>
+                        <option value="秦">秦</option>
+                        <option value="趙">趙</option>
+                        <option value="魏">魏</option>
+                        <option value="楚">楚</option>
+                        <option value="斉">斉</option>
+                        <option value="燕">燕</option>
+                        <option value="韓">韓</option>
+                        <option value="その他">その他</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <select id="sort-by" onchange="renderCharacters()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-amber-500">
+                        <option value="updated">更新順</option>
+                        <option value="rarity">レアリティ順</option>
+                        <option value="stars">覚醒値順</option>
+                        <option value="level">レベル順</option>
+                        <option value="name">名前順</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-filter-owned" onclick="toggleQuickFilter('owned')" class="px-3 py-1.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 hover:border-amber-500/50 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-check text-emerald-400"></i> 所持のみ
+                    </button>
+                    <button id="btn-filter-unowned" onclick="toggleQuickFilter('unowned')" class="px-3 py-1.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 hover:border-amber-500/50 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-xmark text-slate-400"></i> 未所持のみ
+                    </button>
+                    <button id="btn-filter-fav" onclick="toggleQuickFilter('fav')" class="px-3 py-1.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 hover:border-amber-500/50 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-heart text-rose-500"></i> お気に入り
+                    </button>
+                    <button id="btn-filter-priority" onclick="toggleQuickFilter('priority')" class="px-3 py-1.5 rounded-full border border-slate-700 bg-slate-800 text-slate-300 hover:border-amber-500/50 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-fire-flame-curved text-amber-400"></i> 育成優先
+                    </button>
+                </div>
+                <button onclick="resetFilters()" class="text-slate-400 hover:text-amber-400 underline px-2 py-1">
+                    条件リセット
+                </button>
+            </div>
+        </section>
+
+        <!-- ローディング表示 -->
+        <div id="loading-state" class="py-16 text-center space-y-3">
+            <i class="fa-solid fa-circle-notch fa-spin text-3xl text-amber-400"></i>
+            <p class="text-sm text-slate-400">クラウドから武将データを読み込んでいます...</p>
+        </div>
+
+        <!-- 武将リスト（グリッド表示） -->
+        <section id="character-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></section>
+
+        <!-- 空状態表示 -->
+        <div id="empty-state" class="hidden bg-slate-900/50 border border-dashed border-slate-700 rounded-2xl p-12 text-center space-y-4">
+            <div class="w-16 h-16 rounded-full bg-slate-800 mx-auto flex items-center justify-center text-slate-500 text-2xl">
+                <i class="fa-solid fa-scroll"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-200">該当する武将がいません</h3>
+                <p class="text-sm text-slate-400 mt-1">右上の「武将を追加」から登録するか、サンプルデータを読み込んでみてください。</p>
+            </div>
+            <div class="flex justify-center gap-3 pt-2">
+                <button onclick="openModal()" class="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                    武将を新規登録
+                </button>
+                <button onclick="loadSampleData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-4 py-2 rounded-lg text-sm transition">
+                    サンプル武将を読み込む
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 武将追加・編集モーダル -->
+    <div id="character-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
+            <div class="bg-slate-800/80 px-6 py-4 border-b border-slate-700 flex items-center justify-between">
+                <h2 id="modal-title" class="text-lg font-bold text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-user-pen"></i> 武将情報の登録
+                </h2>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <form id="character-form" onsubmit="saveCharacter(event)" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="char-id">
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                    <div class="sm:col-span-6">
+                        <label class="block text-xs font-medium text-slate-400 mb-1">武将名 <span class="text-red-400">*</span></label>
+                        <input type="text" id="char-name" required placeholder="例：信、王騎、李牧" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-xs font-medium text-slate-400 mb-1">レアリティ</label>
+                        <select id="char-rarity" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                            <option value="LG">LG</option>
+                            <option value="UR" selected>UR</option>
+                            <option value="SR">SR</option>
+                            <option value="R">R</option>
+                            <option value="N">N</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-xs font-medium text-slate-400 mb-1">兵種</label>
+                        <select id="char-type" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                            <option value="盾兵">盾兵</option>
+                            <option value="歩兵">歩兵</option>
+                            <option value="騎兵" selected>騎兵</option>
+                            <option value="弓兵">弓兵</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">所属国</label>
+                        <select id="char-faction" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                            <option value="秦">秦</option>
+                            <option value="趙">趙</option>
+                            <option value="魏">魏</option>
+                            <option value="楚">楚</option>
+                            <option value="斉">斉</option>
+                            <option value="燕">燕</option>
+                            <option value="韓">韓</option>
+                            <option value="その他">その他</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">覚醒値 (★)</label>
+                        <select id="char-stars" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-amber-400 font-bold focus:outline-none focus:border-amber-500">
+                            <option value="0">★0 (未覚醒)</option>
+                            <option value="1">★1</option>
+                            <option value="2">★2</option>
+                            <option value="3">★3</option>
+                            <option value="4">★4</option>
+                            <option value="5">★5</option>
+                            <option value="6">★6 (最大)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">武将Lv</label>
+                        <input type="number" id="char-level" min="1" max="150" value="1" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">祝剣所持数(参考)</label>
+                        <input type="number" id="char-swords" min="0" max="999" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">スキル・育成進捗</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">通常スキル</label>
+                            <select id="char-skill" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                                <option value="未育成">未育成</option>
+                                <option value="育成中">育成中</option>
+                                <option value="全MAX">全MAX</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">裏スキル</label>
+                            <select id="char-ura" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                                <option value="なし">なし / 未実装</option>
+                                <option value="未解放">未解放</option>
+                                <option value="解放済">解放済 (育成中)</option>
+                                <option value="極">極 (全MAX)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">LG覚醒値 / スキル</label>
+                            <select id="char-lg-status" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                                <option value="対象外">LG対象外 / 未LG</option>
+                                <option value="LG覚醒1">LG覚醒1</option>
+                                <option value="LG覚醒2">LG覚醒2</option>
+                                <option value="LG覚醒3">LG覚醒3 (最大)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-4 pt-1">
+                    <label class="flex items-center gap-2 cursor-pointer text-sm text-slate-200 select-none">
+                        <input type="checkbox" id="char-owned" checked class="w-4 h-4 rounded accent-emerald-500">
+                        <span>所持済み</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer text-sm text-slate-200 select-none">
+                        <input type="checkbox" id="char-fav" class="w-4 h-4 rounded accent-rose-500">
+                        <span>お気に入り</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer text-sm text-slate-200 select-none">
+                        <input type="checkbox" id="char-priority" class="w-4 h-4 rounded accent-amber-500">
+                        <span>育成優先ターゲット</span>
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">運用メモ・編成メモ</label>
+                    <textarea id="char-memo" rows="2" placeholder="例：総大将スキルが周回で必須。連撃戦線・討伐戦の主力。" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg text-sm text-slate-300 hover:bg-slate-800 transition">
+                        キャンセル
+                    </button>
+                    <button type="submit" id="save-submit-btn" class="bg-amber-600 hover:bg-amber-500 text-white font-semibold px-6 py-2 rounded-lg text-sm transition shadow-lg">
+                        保存する
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 確認用カスタムダイアログ -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-red-400">
+                <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                <h3 id="confirm-title" class="text-lg font-bold text-white">確認</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-300 leading-relaxed"></p>
+            <div class="flex justify-end gap-3 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-lg text-sm text-slate-300 hover:bg-slate-800 transition">
+                    キャンセル
+                </button>
+                <button id="confirm-ok-btn" class="bg-red-600 hover:bg-red-500 text-white font-semibold px-4 py-2 rounded-lg text-sm transition">
+                    実行する
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript ロジック -->
+    <script>
+        // =========================================================================
+        // Supabase 接続設定（設定済み）
+        // =========================================================================
+        const SUPABASE_URL = 'https://sswejogpuunorjqnzgul.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_2NZy3-1NqHzSMvu59rEbPA_-d8cUXXt';
+        // =========================================================================
+
+        let supabaseClient = null;
+        let characters = [];
+        let quickFilters = {
+            owned: false,
+            unowned: false,
+            fav: false,
+            priority: false
+        };
+
+        const rarityWeight = { 'LG': 5, 'UR': 4, 'SR': 3, 'R': 2, 'N': 1 };
+        const typeMeta = {
+            '盾兵': { icon: 'fa-shield-halved', color: 'text-sky-400', bg: 'bg-sky-950/60 border-sky-800/50' },
+            '歩兵': { icon: 'fa-person-military-rifle', color: 'text-emerald-400', bg: 'bg-emerald-950/60 border-emerald-800/50' },
+            '騎兵': { icon: 'fa-horse-head', color: 'text-amber-400', bg: 'bg-amber-950/60 border-amber-800/50' },
+            '弓兵': { icon: 'fa-bullseye', color: 'text-rose-400', bg: 'bg-rose-950/60 border-rose-800/50' }
+        };
+
+        // --- 初期化 ---
+        window.addEventListener('DOMContentLoaded', async () => {
+            // 外側クリックでデータメニューを閉じる
+            document.addEventListener('click', (e) => {
+                const menu = document.getElementById('data-menu');
+                const btn = document.getElementById('data-menu-btn');
+                if (!menu.contains(e.target) && !btn.contains(e.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+
+            // Supabase設定チェック
+            if (!SUPABASE_URL.startsWith('http') || SUPABASE_ANON_KEY.includes('ここに')) {
+                document.getElementById('config-warning').classList.remove('hidden');
+                document.getElementById('loading-state').classList.add('hidden');
+                document.getElementById('empty-state').classList.remove('hidden');
+                updateSyncBadge('error', '未設定');
+                return;
+            }
+
+            try {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                await fetchCharacters();
+                setupRealtimeSubscription();
+            } catch (err) {
+                console.error('Supabase初期化エラー:', err);
+                updateSyncBadge('error', '接続エラー');
+                showToast('Supabaseへの接続に失敗しました', 'error');
+            }
+        });
+
+        function updateSyncBadge(status, text) {
+            const badge = document.getElementById('sync-badge');
+            if (status === 'connected') {
+                badge.className = 'text-[11px] font-normal px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-400 border border-emerald-700/50 flex items-center gap-1';
+                badge.innerHTML = `<i class="fa-solid fa-cloud text-emerald-400"></i> ${text}`;
+            } else if (status === 'error') {
+                badge.className = 'text-[11px] font-normal px-2 py-0.5 rounded-full bg-red-950/80 text-red-400 border border-red-700/50 flex items-center gap-1';
+                badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-red-400"></i> ${text}`;
+            } else {
+                badge.className = 'text-[11px] font-normal px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1';
+                badge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-amber-400"></i> ${text}`;
+            }
+        }
+
+        // --- Supabase データ取得＆リアルタイム同期 ---
+        async function fetchCharacters(showNotify = false) {
+            if (!supabaseClient) return;
+            updateSyncBadge('loading', '同期中...');
+
+            const { data, error } = await supabaseClient
+                .from('characters')
+                .select('*')
+                .order('updated_at', { ascending: false });
+
+            document.getElementById('loading-state').classList.add('hidden');
+
+            if (error) {
+                console.error('データ取得エラー:', error);
+                updateSyncBadge('error', '取得失敗');
+                showToast('データの取得に失敗しました: ' + error.message, 'error');
+                return;
+            }
+
+            // DBのカラム名(スネークケース)をアプリ内の形式にマッピング
+            characters = (data || []).map(row => ({
+                id: row.id,
+                name: row.name,
+                rarity: row.rarity,
+                type: row.type,
+                faction: row.faction,
+                stars: row.stars,
+                level: row.level,
+                swords: row.swords,
+                skill: row.skill,
+                ura: row.ura,
+                lgStatus: row.lg_status,
+                owned: row.owned,
+                fav: row.fav,
+                priority: row.priority,
+                memo: row.memo,
+                updatedAt: row.updated_at
+            }));
+
+            updateSyncBadge('connected', '共有中');
+            renderCharacters();
+            if (showNotify) showToast('最新のデータに更新しました');
+        }
+
+        // 他の人が更新したら自動で画面を最新化する
+        function setupRealtimeSubscription() {
+            if (!supabaseClient) return;
+            supabaseClient
+                .channel('public:characters')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'characters' }, () => {
+                    fetchCharacters(false);
+                })
+                .subscribe();
+        }
+
+        // --- 統計更新 ---
+        function updateStats() {
+            const total = characters.length;
+            const ownedList = characters.filter(c => c.owned);
+            const owned = ownedList.length;
+            const unowned = total - owned;
+            const lg = ownedList.filter(c => c.rarity === 'LG').length;
+            const ura = ownedList.filter(c => c.ura === '極' || c.ura === '解放済').length;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-owned').textContent = owned;
+            document.getElementById('stat-unowned').textContent = unowned;
+            document.getElementById('stat-lg').textContent = lg;
+            document.getElementById('stat-ura').textContent = ura;
+        }
+
+        // --- フィルタリング＆描画 ---
+        function toggleQuickFilter(key) {
+            if (key === 'owned' && !quickFilters.owned) quickFilters.unowned = false;
+            if (key === 'unowned' && !quickFilters.unowned) quickFilters.owned = false;
+            quickFilters[key] = !quickFilters[key];
+            updateQuickFilterButtons();
+            renderCharacters();
+        }
+
+        function updateQuickFilterButtons() {
+            const activeClass = ['border-amber-500', 'bg-amber-950/50', 'text-amber-200'];
+            const inactiveClass = ['border-slate-700', 'bg-slate-800', 'text-slate-300'];
+
+            Object.keys(quickFilters).forEach(key => {
+                const btn = document.getElementById(`btn-filter-${key}`);
+                if (quickFilters[key]) {
+                    btn.classList.remove(...inactiveClass);
+                    btn.classList.add(...activeClass);
+                } else {
+                    btn.classList.remove(...activeClass);
+                    btn.classList.add(...inactiveClass);
+                }
+            });
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-search').value = '';
+            document.getElementById('filter-rarity').value = 'ALL';
+            document.getElementById('filter-type').value = 'ALL';
+            document.getElementById('filter-faction').value = 'ALL';
+            document.getElementById('sort-by').value = 'updated';
+            quickFilters = { owned: false, unowned: false, fav: false, priority: false };
+            updateQuickFilterButtons();
+            renderCharacters();
+        }
+
+        function renderCharacters() {
+            updateStats();
+            const grid = document.getElementById('character-grid');
+            const emptyState = document.getElementById('empty-state');
+
+            const search = document.getElementById('filter-search').value.trim().toLowerCase();
+            const rarity = document.getElementById('filter-rarity').value;
+            const type = document.getElementById('filter-type').value;
+            const faction = document.getElementById('filter-faction').value;
+            const sortBy = document.getElementById('sort-by').value;
+
+            let filtered = characters.filter(c => {
+                if (search && !c.name.toLowerCase().includes(search) && !(c.memo && c.memo.toLowerCase().includes(search))) {
+                    return false;
+                }
+                if (rarity !== 'ALL' && c.rarity !== rarity) return false;
+                if (type !== 'ALL' && c.type !== type) return false;
+                if (faction !== 'ALL' && c.faction !== faction) return false;
+                if (quickFilters.owned && !c.owned) return false;
+                if (quickFilters.unowned && c.owned) return false;
+                if (quickFilters.fav && !c.fav) return false;
+                if (quickFilters.priority && !c.priority) return false;
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                switch (sortBy) {
+                    case 'rarity':
+                        return (rarityWeight[b.rarity] - rarityWeight[a.rarity]) || (b.stars - a.stars);
+                    case 'stars':
+                        return (b.stars - a.stars) || (rarityWeight[b.rarity] - rarityWeight[a.rarity]);
+                    case 'level':
+                        return (b.level - a.level);
+                    case 'name':
+                        return a.name.localeCompare(b.name, 'ja');
+                    case 'updated':
+                    default:
+                        return (b.updatedAt || 0) - (a.updatedAt || 0);
+                }
+            });
+
+            if (filtered.length === 0) {
+                grid.classList.add('hidden');
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.classList.remove('hidden');
+            grid.innerHTML = filtered.map(c => createCardHTML(c)).join('');
+        }
+
+        function createCardHTML(c) {
+            const tMeta = typeMeta[c.type] || typeMeta['歩兵'];
+            const starsHTML = Array.from({ length: 6 }, (_, i) =>
+                `<i class="fa-solid fa-star text-xs ${i < c.stars ? 'text-amber-400' : 'text-slate-700'}"></i>`
+            ).join('');
+
+            const ownedBadge = c.owned
+                ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700/50">所持</span>`
+                : `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">未所持</span>`;
+
+            const uraBadgeColor = c.ura === '極' ? 'text-purple-300 bg-purple-950/80 border-purple-600/50'
+                                : c.ura === '解放済' ? 'text-indigo-300 bg-indigo-950/60 border-indigo-700/50'
+                                : 'text-slate-400 bg-slate-800/60 border-slate-700/50';
+
+            return `
+            <div class="bg-slate-900 border ${c.priority ? 'border-amber-500/60 shadow-md shadow-amber-950/30' : 'border-slate-800'} rounded-xl p-4 flex flex-col justify-between transition hover:border-slate-600 ${!c.owned ? 'opacity-75' : ''}">
+                <div>
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="rarity-${c.rarity} font-extrabold text-xs px-2.5 py-1 rounded-md tracking-wider shadow">
+                                ${c.rarity}
+                            </span>
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <h3 class="font-bold text-base text-slate-100 leading-tight">${escapeHTML(c.name)}</h3>
+                                    ${c.priority ? '<i class="fa-solid fa-fire-flame-curved text-amber-400 text-xs" title="育成優先"></i>' : ''}
+                                </div>
+                                <div class="flex items-center gap-2 mt-1 text-xs text-slate-400">
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${tMeta.bg} ${tMeta.color}">
+                                        <i class="fa-solid ${tMeta.icon} text-[10px]"></i> ${c.type}
+                                    </span>
+                                    <span class="bg-slate-800 px-1.5 py-0.5 rounded text-slate-300">${c.faction}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1">
+                            <button onclick="toggleFav('${c.id}')" class="p-1.5 rounded-lg hover:bg-slate-800 transition ${c.fav ? 'text-rose-500' : 'text-slate-600'}" title="お気に入り切替">
+                                <i class="fa-solid fa-heart"></i>
+                            </button>
+                            <button onclick="openModal('${c.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-slate-800 transition" title="編集">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="confirmDelete('${c.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-slate-800 transition" title="削除">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between">
+                        <div class="flex items-center gap-0.5" title="覚醒値 ★${c.stars}">
+                            ${starsHTML}
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-mono text-slate-300">Lv.<strong class="text-white text-sm">${c.level}</strong></span>
+                            ${ownedBadge}
+                        </div>
+                    </div>
+
+                    <div class="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+                        <span class="px-2 py-0.5 rounded border border-slate-700/80 bg-slate-800/60 text-slate-300">
+                            技: <strong class="${c.skill === '全MAX' ? 'text-amber-400' : 'text-slate-200'}">${c.skill}</strong>
+                        </span>
+                        <span class="px-2 py-0.5 rounded border ${uraBadgeColor}">
+                            裏: <strong>${c.ura}</strong>
+                        </span>
+                        ${c.lgStatus && c.lgStatus !== '対象外' ? `
+                        <span class="px-2 py-0.5 rounded border border-amber-500/40 bg-amber-950/40 text-amber-300">
+                            ${c.lgStatus}
+                        </span>` : ''}
+                        ${c.swords > 0 ? `
+                        <span class="px-2 py-0.5 rounded border border-cyan-800/50 bg-cyan-950/40 text-cyan-300">
+                            祝剣:${c.swords}
+                        </span>` : ''}
+                    </div>
+                </div>
+
+                ${c.memo ? `
+                <div class="mt-3 pt-2 border-t border-slate-800/60 text-xs text-slate-400 line-clamp-2" title="${escapeHTML(c.memo)}">
+                    <i class="fa-regular fa-note-sticky text-slate-500 mr-1"></i>${escapeHTML(c.memo)}
+                </div>` : ''}
+            </div>
+            `;
+        }
+
+        // --- モーダル制御 ---
+        function openModal(id = null) {
+            const modal = document.getElementById('character-modal');
+            const title = document.getElementById('modal-title');
+            const form = document.getElementById('character-form');
+            form.reset();
+
+            if (id) {
+                const char = characters.find(c => c.id === id);
+                if (!char) return;
+                title.innerHTML = '<i class="fa-solid fa-user-pen"></i> 武将情報の編集';
+                document.getElementById('char-id').value = char.id;
+                document.getElementById('char-name').value = char.name;
+                document.getElementById('char-rarity').value = char.rarity;
+                document.getElementById('char-type').value = char.type;
+                document.getElementById('char-faction').value = char.faction;
+                document.getElementById('char-stars').value = char.stars;
+                document.getElementById('char-level').value = char.level;
+                document.getElementById('char-swords').value = char.swords || 0;
+                document.getElementById('char-skill').value = char.skill;
+                document.getElementById('char-ura').value = char.ura;
+                document.getElementById('char-lg-status').value = char.lgStatus || '対象外';
+                document.getElementById('char-owned').checked = char.owned;
+                document.getElementById('char-fav').checked = char.fav;
+                document.getElementById('char-priority').checked = char.priority;
+                document.getElementById('char-memo').value = char.memo || '';
+            } else {
+                title.innerHTML = '<i class="fa-solid fa-user-plus"></i> 武将の新規登録';
+                document.getElementById('char-id').value = '';
+                document.getElementById('char-owned').checked = true;
+            }
+
+            modal.classList.remove('hidden');
+            document.getElementById('char-name').focus();
+        }
+
+        function closeModal() {
+            document.getElementById('character-modal').classList.add('hidden');
+        }
+
+        // --- Supabase への保存・更新 ---
+        async function saveCharacter(e) {
+            e.preventDefault();
+            if (!supabaseClient) {
+                showToast('Supabaseの接続設定が完了していません', 'error');
+                return;
+            }
+
+            const submitBtn = document.getElementById('save-submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '保存中...';
+
+            const id = document.getElementById('char-id').value;
+            const dbRow = {
+                id: id || 'char_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                name: document.getElementById('char-name').value.trim(),
+                rarity: document.getElementById('char-rarity').value,
+                type: document.getElementById('char-type').value,
+                faction: document.getElementById('char-faction').value,
+                stars: parseInt(document.getElementById('char-stars').value, 10),
+                level: parseInt(document.getElementById('char-level').value, 10) || 1,
+                swords: parseInt(document.getElementById('char-swords').value, 10) || 0,
+                skill: document.getElementById('char-skill').value,
+                ura: document.getElementById('char-ura').value,
+                lg_status: document.getElementById('char-lg-status').value,
+                owned: document.getElementById('char-owned').checked,
+                fav: document.getElementById('char-fav').checked,
+                priority: document.getElementById('char-priority').checked,
+                memo: document.getElementById('char-memo').value.trim(),
+                updated_at: Date.now()
+            };
+
+            const { error } = await supabaseClient
+                .from('characters')
+                .upsert(dbRow);
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = '保存する';
+
+            if (error) {
+                console.error('保存エラー:', error);
+                showToast('保存に失敗しました: ' + error.message, 'error');
+                return;
+            }
+
+            showToast(`「${dbRow.name}」をクラウドに保存しました`);
+            closeModal();
+            await fetchCharacters();
+        }
+
+        async function toggleFav(id) {
+            if (!supabaseClient) return;
+            const char = characters.find(c => c.id === id);
+            if (!char) return;
+
+            const newFav = !char.fav;
+            char.fav = newFav;
+            renderCharacters();
+
+            const { error } = await supabaseClient
+                .from('characters')
+                .update({ fav: newFav })
+                .eq('id', id);
+
+            if (error) {
+                showToast('更新に失敗しました', 'error');
+                await fetchCharacters();
+            }
+        }
+
+        // --- 削除確認ダイアログ ---
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const okBtn = document.getElementById('confirm-ok-btn');
+            okBtn.onclick = async () => {
+                await onConfirm();
+                closeConfirmModal();
+            };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function confirmDelete(id) {
+            const char = characters.find(c => c.id === id);
+            if (!char) return;
+            openConfirmModal(
+                '武将の削除',
+                `「${char.name} (${char.rarity})」をクラウドから削除しますか？共有している全員の画面からも消えます。`,
+                async () => {
+                    if (!supabaseClient) return;
+                    const { error } = await supabaseClient
+                        .from('characters')
+                        .delete()
+                        .eq('id', id);
+
+                    if (error) {
+                        showToast('削除に失敗しました: ' + error.message, 'error');
+                        return;
+                    }
+                    showToast(`「${char.name}」を削除しました`, 'info');
+                    await fetchCharacters();
+                }
+            );
+        }
+
+        function confirmClearAll() {
+            toggleDataMenu();
+            openConfirmModal(
+                '全データの削除',
+                'クラウド上の全ての武将データを削除しますか？この操作は取り消せません。',
+                async () => {
+                    if (!supabaseClient) return;
+                    const { error } = await supabaseClient
+                        .from('characters')
+                        .delete()
+                        .neq('id', '');
+
+                    if (error) {
+                        showToast('全削除に失敗しました: ' + error.message, 'error');
+                        return;
+                    }
+                    showToast('全データを削除しました', 'info');
+                    await fetchCharacters();
+                }
+            );
+        }
+
+        // --- データ入出力＆サンプル ---
+        function toggleDataMenu() {
+            document.getElementById('data-menu').classList.toggle('hidden');
+        }
+
+        function exportData() {
+            toggleDataMenu();
+            const dataStr = JSON.stringify(characters, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `kinran_busho_${dateStr}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSONファイルをエクスポートしました');
+        }
+
+        async function importData(event) {
+            toggleDataMenu();
+            const file = event.target.files[0];
+            if (!file || !supabaseClient) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!Array.isArray(imported)) throw new Error('Invalid format');
+
+                    const rows = imported.map(c => ({
+                        id: c.id || 'char_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                        name: c.name,
+                        rarity: c.rarity || 'UR',
+                        type: c.type || '歩兵',
+                        faction: c.faction || '秦',
+                        stars: Number(c.stars) || 0,
+                        level: Number(c.level) || 1,
+                        swords: Number(c.swords) || 0,
+                        skill: c.skill || '未育成',
+                        ura: c.ura || 'なし',
+                        lg_status: c.lgStatus || c.lg_status || '対象外',
+                        owned: Boolean(c.owned),
+                        fav: Boolean(c.fav),
+                        priority: Boolean(c.priority),
+                        memo: c.memo || '',
+                        updated_at: c.updatedAt || c.updated_at || Date.now()
+                    }));
+
+                    const { error } = await supabaseClient
+                        .from('characters')
+                        .upsert(rows);
+
+                    if (error) throw error;
+
+                    await fetchCharacters();
+                    showToast(`${rows.length}件の武将データをクラウドにインポートしました`);
+                } catch (err) {
+                    showToast('インポートに失敗しました: ' + err.message, 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        async function loadSampleData() {
+            toggleDataMenu();
+            if (!supabaseClient) {
+                showToast('Supabaseの接続設定が完了していません', 'error');
+                return;
+            }
+
+            const now = Date.now();
+            const samples = [
+                { id: 'sample_1', name: '信', rarity: 'LG', type: '歩兵', faction: '秦', stars: 6, level: 95, swords: 12, skill: '全MAX', ura: '極', lg_status: 'LG覚醒3', owned: true, fav: true, priority: true, memo: '飛信隊隊長。周回から高難度まで万能の主力アタッカー。', updated_at: now },
+                { id: 'sample_2', name: '王騎', rarity: 'LG', type: '騎兵', faction: '秦', stars: 6, level: 90, swords: 5, skill: '全MAX', ura: '極', lg_status: 'LG覚醒2', owned: true, fav: true, priority: false, memo: '秦国六大将軍。騎兵編成の要・総大将スキルが強力。', updated_at: now - 1000 },
+                { id: 'sample_3', name: '李牧', rarity: 'LG', type: '騎兵', faction: '趙', stars: 5, level: 85, swords: 0, skill: '育成中', ura: '解放済', lg_status: 'LG覚醒1', owned: true, fav: true, priority: true, memo: '趙国三大天。計略・防陣戦術の要。裏スキル極を目指す。', updated_at: now - 2000 },
+                { id: 'sample_4', name: '羌瘣', rarity: 'UR', type: '歩兵', faction: '秦', stars: 6, level: 88, swords: 8, skill: '全MAX', ura: '極', lg_status: '対象外', owned: true, fav: true, priority: false, memo: '高速移動・クリティカル連撃が強力。', updated_at: now - 3000 },
+                { id: 'sample_5', name: '河了貂', rarity: 'UR', type: '弓兵', faction: '秦', stars: 6, level: 80, swords: 0, skill: '全MAX', ura: '解放済', lg_status: '対象外', owned: true, fav: false, priority: false, memo: '軍師枠・バフ要員として必須級。', updated_at: now - 4000 },
+                { id: 'sample_6', name: '龐煖', rarity: 'LG', type: '歩兵', faction: '趙', stars: 4, level: 80, swords: 0, skill: '育成中', ura: '未解放', lg_status: 'LG覚醒1', owned: false, fav: false, priority: true, memo: '単騎突破・武力特化。次回ピックアップで確保したい。', updated_at: now - 5000 }
+            ];
+
+            const { error } = await supabaseClient
+                .from('characters')
+                .upsert(samples);
+
+            if (error) {
+                showToast('サンプル追加に失敗しました: ' + error.message, 'error');
+                return;
+            }
+
+            await fetchCharacters();
+            showToast('サンプル武将をクラウドに追加しました');
+        }
+
+        // --- ユーティリティ ---
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'error' ? 'bg-red-900/95 border-red-500 text-red-100'
+                          : type === 'info' ? 'bg-slate-800/95 border-slate-600 text-slate-100'
+                          : 'bg-emerald-950/95 border-emerald-500 text-emerald-100';
+            const icon = type === 'error' ? 'fa-circle-exclamation text-red-400'
+                       : type === 'info' ? 'fa-circle-info text-blue-400'
+                       : 'fa-circle-check text-emerald-400';
+
+            toast.className = `${bgColor} border px-4 py-3 rounded-xl shadow-xl text-sm flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
