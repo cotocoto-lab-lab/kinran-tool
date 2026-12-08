@@ -68,51 +68,82 @@
                 </div>
                 <div>
                     <h1 class="text-lg sm:text-xl font-bold tracking-wider text-amber-400 flex items-center gap-2">
-                        キングダム乱 <span class="text-slate-100 font-medium text-base sm:text-lg">武将管理ツール</span>
+                        キングダム乱 <span class="text-slate-100 font-medium text-base sm:text-lg">同盟武将管理</span>
                         <span id="sync-badge" class="text-[11px] font-normal px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1">
                             <i class="fa-solid fa-circle-notch fa-spin text-amber-400"></i> 接続中...
                         </span>
                     </h1>
-                    <p class="text-xs text-slate-400 hidden sm:block">クラウド同期対応・リアルタイム共有モード</p>
+                    <p class="text-xs text-slate-400 hidden sm:block">同盟メンバー専用・育成状況共有ポータル</p>
                 </div>
             </div>
 
-            <!-- アクションボタン群 -->
-            <div class="flex items-center gap-2">
-                <button onclick="fetchCharacters(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg text-sm flex items-center gap-1.5 transition" title="最新データを再取得">
+            <!-- 閲覧メンバー切替＆ユーザー情報 -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- 表示する同盟員の選択 -->
+                <div class="flex items-center bg-slate-950 border border-amber-500/40 rounded-lg px-2.5 py-1.5">
+                    <i class="fa-solid fa-users-viewfinder text-amber-400 text-xs mr-2"></i>
+                    <select id="view-member-select" onchange="changeViewingMember(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-slate-100 focus:outline-none cursor-pointer pr-1">
+                        <option value="ME" class="bg-slate-900">自分のデータ (編集可)</option>
+                    </select>
+                </div>
+
+                <button onclick="fetchAllData(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-2 rounded-lg text-sm flex items-center gap-1.5 transition" title="最新データを再取得">
                     <i class="fa-solid fa-rotate text-sky-400"></i>
-                    <span class="hidden md:inline">更新</span>
                 </button>
-                <button onclick="openModal()" class="bg-amber-600 hover:bg-amber-500 text-white font-semibold px-3 sm:px-4 py-2 rounded-lg text-sm flex items-center gap-2 transition shadow-md shadow-amber-900/20">
+
+                <button id="btn-add-char" onclick="openModal()" class="bg-amber-600 hover:bg-amber-500 text-white font-semibold px-3 sm:px-4 py-2 rounded-lg text-sm flex items-center gap-2 transition shadow-md shadow-amber-900/20">
                     <i class="fa-solid fa-plus"></i>
                     <span>武将を追加</span>
                 </button>
-                <div class="relative group">
+
+                <div id="data-menu-wrapper" class="relative group">
                     <button id="data-menu-btn" onclick="toggleDataMenu()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg text-sm flex items-center gap-2 transition">
-                        <i class="fa-solid fa-database text-amber-400"></i>
-                        <span class="hidden sm:inline">データ管理</span>
-                        <i class="fa-solid fa-chevron-down text-xs"></i>
+                        <i class="fa-solid fa-bars text-amber-400"></i>
+                        <span class="hidden md:inline">メニュー</span>
                     </button>
-                    <div id="data-menu" class="hidden absolute right-0 mt-2 w-56 bg-slate-800 border border-slate-700 rounded-xl shadow-xl py-2 z-40">
+                    <div id="data-menu" class="hidden absolute right-0 mt-2 w-64 bg-slate-800 border border-slate-700 rounded-xl shadow-xl py-2 z-40">
+                        <div class="px-4 py-2 border-b border-slate-700/80 text-xs text-slate-400">
+                            ログイン中: <strong id="menu-current-user" class="text-amber-300">-</strong>
+                        </div>
+                        <div id="owner-only-menu-items">
+                            <button onclick="openBulkModal()" class="w-full text-left px-4 py-2 text-sm text-sky-300 hover:bg-slate-700 flex items-center gap-2 font-semibold">
+                                <i class="fa-solid fa-file-import w-4"></i> テキスト一括登録
+                            </button>
+                            <button onclick="loadSampleData(false)" class="w-full text-left px-4 py-2 text-sm text-amber-300 hover:bg-slate-700 flex items-center gap-2">
+                                <i class="fa-solid fa-wand-magic-sparkles w-4"></i> 主要武将を一括追加(約100名)
+                            </button>
+                            <div class="border-t border-slate-700 my-1"></div>
+                        </div>
                         <button onclick="exportData()" class="w-full text-left px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 flex items-center gap-2">
-                            <i class="fa-solid fa-download text-emerald-400 w-4"></i> JSONエクスポート
+                            <i class="fa-solid fa-download text-emerald-400 w-4"></i> 表示中データをJSON出力
                         </button>
-                        <label class="w-full text-left px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-upload text-blue-400 w-4"></i> JSONインポート(一括登録)
+                        <label id="menu-import-label" class="w-full text-left px-4 py-2 text-sm text-slate-200 hover:bg-slate-700 flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-upload text-blue-400 w-4"></i> JSONインポート(自分用)
                             <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)">
                         </label>
                         <div class="border-t border-slate-700 my-1"></div>
-                        <button onclick="loadSampleData()" class="w-full text-left px-4 py-2 text-sm text-amber-300 hover:bg-slate-700 flex items-center gap-2">
-                            <i class="fa-solid fa-wand-magic-sparkles w-4"></i> サンプル武将を追加
+                        <button id="menu-clear-btn" onclick="confirmClearAll()" class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-slate-700 flex items-center gap-2">
+                            <i class="fa-solid fa-trash-can w-4"></i> 自分のデータを全削除
                         </button>
-                        <button onclick="confirmClearAll()" class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-slate-700 flex items-center gap-2">
-                            <i class="fa-solid fa-trash-can w-4"></i> 全データ削除
+                        <button onclick="logoutUser()" class="w-full text-left px-4 py-2 text-sm text-slate-300 hover:bg-slate-700 flex items-center gap-2">
+                            <i class="fa-solid fa-right-from-bracket text-slate-400 w-4"></i> ログアウト / アカウント切替
                         </button>
                     </div>
                 </div>
             </div>
         </div>
     </header>
+
+    <!-- 閲覧モード通知バナー（他のメンバーや全体を見ているときに表示） -->
+    <div id="readonly-banner" class="hidden bg-sky-950/90 border-b border-sky-500/40 px-4 py-2.5 text-center text-xs sm:text-sm text-sky-200 flex items-center justify-center gap-3">
+        <span>
+            <i class="fa-solid fa-eye text-sky-400 mr-1"></i>
+            現在 <strong id="readonly-target-name" class="text-white underline"></strong> の育成状況を閲覧中です（編集不可）
+        </span>
+        <button onclick="changeViewingMember('ME')" class="bg-sky-700 hover:bg-sky-600 text-white text-xs px-3 py-1 rounded-full font-semibold transition">
+            自分の画面に戻る
+        </button>
+    </div>
 
     <!-- 設定未完了時の警告バナー -->
     <div id="config-warning" class="hidden bg-red-950/90 border-b border-red-500/50 px-4 py-3 text-center text-sm text-red-200">
@@ -250,19 +281,116 @@
             </div>
             <div>
                 <h3 class="text-lg font-bold text-slate-200">該当する武将がいません</h3>
-                <p class="text-sm text-slate-400 mt-1">右上の「武将を追加」から登録するか、サンプルデータを読み込んでみてください。</p>
+                <p id="empty-state-desc" class="text-sm text-slate-400 mt-1">右上の「武将を追加」から登録するか、サンプルデータを読み込んでみてください。</p>
             </div>
-            <div class="flex justify-center gap-3 pt-2">
+            <div id="empty-state-actions" class="flex flex-wrap justify-center gap-3 pt-2">
                 <button onclick="openModal()" class="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
                     武将を新規登録
                 </button>
-                <button onclick="loadSampleData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-4 py-2 rounded-lg text-sm transition">
-                    サンプル武将を読み込む
+                <button onclick="openBulkModal()" class="bg-sky-700 hover:bg-sky-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                    テキスト一括登録
+                </button>
+                <button onclick="loadSampleData(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-4 py-2 rounded-lg text-sm transition">
+                    主要武将を一括追加(約100名)
                 </button>
             </div>
         </div>
 
     </main>
+
+    <!-- ログイン・新規登録モーダル（未ログイン時に全画面ロック表示） -->
+    <div id="auth-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden my-auto">
+            <div class="bg-gradient-to-r from-red-950 to-slate-900 px-6 py-5 border-b border-amber-500/30 text-center space-y-1">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-red-800 to-amber-600 mx-auto flex items-center justify-center shadow-lg border border-amber-400/50 mb-2">
+                    <i class="fa-solid fa-chess-king text-amber-200 text-2xl"></i>
+                </div>
+                <h2 class="text-xl font-bold text-amber-400 tracking-wider">キングダム乱 同盟管理ツール</h2>
+                <p class="text-xs text-slate-300">同盟員専用のIDとパスワードでログインしてください</p>
+            </div>
+
+            <!-- タブ切替（ログイン / 新規メンバー登録） -->
+            <div class="grid grid-cols-2 border-b border-slate-800 text-sm font-bold">
+                <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="py-3 text-amber-400 border-b-2 border-amber-400 bg-slate-800/40 transition">
+                    ログイン
+                </button>
+                <button type="button" id="tab-register" onclick="switchAuthTab('register')" class="py-3 text-slate-400 hover:text-slate-200 transition">
+                    初めての方（新規登録）
+                </button>
+            </div>
+
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="p-6 space-y-4">
+                <!-- 新規登録時のみ表示する「プレイヤー表示名」 -->
+                <div id="auth-display-name-group" class="hidden">
+                    <label class="block text-xs font-medium text-slate-300 mb-1">ゲーム内のプレイヤー名（みんなに表示されます） <span class="text-red-400">*</span></label>
+                    <input type="text" id="auth-display-name" placeholder="例：信＠飛信隊" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">ログインID（半角英数字） <span class="text-red-400">*</span></label>
+                    <input type="text" id="auth-login-id" required pattern="[a-zA-Z0-9_-]+" title="半角英数字・ハイフン・アンダースコアのみ使用できます" placeholder="例：shin123" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">パスワード <span class="text-red-400">*</span></label>
+                    <input type="password" id="auth-password" required minlength="4" placeholder="4文字以上のパスワード" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <p id="auth-error-msg" class="hidden text-xs text-red-400 bg-red-950/60 border border-red-800/60 rounded-lg px-3 py-2"></p>
+
+                <button type="submit" id="auth-submit-btn" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 rounded-lg text-sm transition shadow-lg">
+                    ログインする
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- テキスト一括登録モーダル -->
+    <div id="bulk-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
+            <div class="bg-slate-800/80 px-6 py-4 border-b border-slate-700 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-sky-400 flex items-center gap-2">
+                    <i class="fa-solid fa-file-import"></i> 武将のテキスト一括登録
+                </h2>
+                <button onclick="closeBulkModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-300 space-y-1.5">
+                    <p class="font-bold text-amber-400"><i class="fa-solid fa-circle-info mr-1"></i>入力ルール（1行につき1武将）</p>
+                    <p>「<strong>武将名, レアリティ, 兵種, 所属</strong>」の順にカンマ区切りで入力してください。</p>
+                    <p class="text-slate-400">※武将名だけ（例：<code>王騎</code>）を入力した場合も、自動で「UR / 歩兵 / 秦」として登録されます。</p>
+                    <div class="bg-slate-900 p-2 rounded border border-slate-800 font-mono text-[11px] text-slate-300 mt-1">
+                        王騎, LG, 騎兵, 秦<br>
+                        李牧, LG, 騎兵, 趙<br>
+                        羌瘣, UR, 歩兵, 秦<br>
+                        河了貂
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">一括登録する武将リストを貼り付け</label>
+                    <textarea id="bulk-text" rows="8" placeholder="ここに武将リストを貼り付けてください..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-sky-500"></textarea>
+                </div>
+
+                <div class="flex items-center justify-between pt-2">
+                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-300 select-none">
+                        <input type="checkbox" id="bulk-owned" checked class="w-4 h-4 rounded accent-emerald-500">
+                        <span>すべて「所持済み」として登録する</span>
+                    </label>
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="closeBulkModal()" class="px-4 py-2 rounded-lg text-sm text-slate-300 hover:bg-slate-800 transition">
+                            キャンセル
+                        </button>
+                        <button type="button" onclick="processBulkImport()" class="bg-sky-600 hover:bg-sky-500 text-white font-semibold px-6 py-2 rounded-lg text-sm transition shadow-lg">
+                            一括登録を実行
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- 武将追加・編集モーダル -->
     <div id="character-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
@@ -278,6 +406,26 @@
 
             <form id="character-form" onsubmit="saveCharacter(event)" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
                 <input type="hidden" id="char-id">
+                <input type="hidden" id="char-avatar-data">
+
+                <!-- 武将画像アップロード＆プレビュー -->
+                <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 flex items-center gap-4">
+                    <div id="avatar-preview-box" class="w-16 h-16 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+                        <i class="fa-solid fa-user-shield text-slate-500 text-2xl"></i>
+                    </div>
+                    <div class="flex-1 space-y-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-image text-amber-400"></i> 画像を選択 (スクショ等)
+                                <input type="file" id="char-avatar-file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)">
+                            </label>
+                            <button type="button" onclick="clearAvatar()" class="text-xs text-slate-400 hover:text-red-400 px-2 py-1">
+                                画像クリア
+                            </button>
+                        </div>
+                        <input type="text" id="char-avatar-url" oninput="previewAvatarUrl(this.value)" placeholder="または画像のURL (https://...) を貼り付け" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
                     <div class="sm:col-span-6">
@@ -434,7 +582,12 @@
         // =========================================================================
 
         let supabaseClient = null;
-        let characters = [];
+        let allCharacters = [];      // 全メンバーの全武将データ
+        let allianceMembers = [];    // 登録済み同盟員リスト
+        let currentUser = null;      // { loginId, displayName }
+        let viewingMemberId = 'ME';  // 'ME' | 'ALL' | '<loginId>'
+        let authMode = 'login';      // 'login' | 'register'
+
         let quickFilters = {
             owned: false,
             unowned: false,
@@ -442,6 +595,7 @@
             priority: false
         };
 
+        const SESSION_KEY = 'kinran_alliance_user_v1';
         const rarityWeight = { 'LG': 5, 'UR': 4, 'SR': 3, 'R': 2, 'N': 1 };
         const typeMeta = {
             '盾兵': { icon: 'fa-shield-halved', color: 'text-sky-400', bg: 'bg-sky-950/60 border-sky-800/50' },
@@ -452,34 +606,179 @@
 
         // --- 初期化 ---
         window.addEventListener('DOMContentLoaded', async () => {
-            // 外側クリックでデータメニューを閉じる
             document.addEventListener('click', (e) => {
                 const menu = document.getElementById('data-menu');
                 const btn = document.getElementById('data-menu-btn');
-                if (!menu.contains(e.target) && !btn.contains(e.target)) {
+                if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
                     menu.classList.add('hidden');
                 }
             });
 
-            // Supabase設定チェック
             if (!SUPABASE_URL.startsWith('http') || SUPABASE_ANON_KEY.includes('ここに')) {
                 document.getElementById('config-warning').classList.remove('hidden');
                 document.getElementById('loading-state').classList.add('hidden');
-                document.getElementById('empty-state').classList.remove('hidden');
                 updateSyncBadge('error', '未設定');
                 return;
             }
 
             try {
                 supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-                await fetchCharacters();
-                setupRealtimeSubscription();
+
+                // 保存済みログインセッションの復元
+                const savedSession = localStorage.getItem(SESSION_KEY);
+                if (savedSession) {
+                    try {
+                        currentUser = JSON.parse(savedSession);
+                    } catch (e) {
+                        localStorage.removeItem(SESSION_KEY);
+                    }
+                }
+
+                if (!currentUser || !currentUser.loginId) {
+                    document.getElementById('loading-state').classList.add('hidden');
+                    openAuthModal();
+                } else {
+                    onLoginSuccess();
+                }
             } catch (err) {
                 console.error('Supabase初期化エラー:', err);
                 updateSyncBadge('error', '接続エラー');
                 showToast('Supabaseへの接続に失敗しました', 'error');
             }
         });
+
+        // --- 認証（ログイン・新規登録）処理 ---
+        function openAuthModal() {
+            document.getElementById('auth-modal').classList.remove('hidden');
+            switchAuthTab('login');
+        }
+
+        function switchAuthTab(mode) {
+            authMode = mode;
+            const tabLogin = document.getElementById('tab-login');
+            const tabReg = document.getElementById('tab-register');
+            const nameGroup = document.getElementById('auth-display-name-group');
+            const nameInput = document.getElementById('auth-display-name');
+            const submitBtn = document.getElementById('auth-submit-btn');
+            const errBox = document.getElementById('auth-error-msg');
+            errBox.classList.add('hidden');
+
+            if (mode === 'login') {
+                tabLogin.className = 'py-3 text-amber-400 border-b-2 border-amber-400 bg-slate-800/40 transition';
+                tabReg.className = 'py-3 text-slate-400 hover:text-slate-200 transition';
+                nameGroup.classList.add('hidden');
+                nameInput.required = false;
+                submitBtn.textContent = 'ログインする';
+            } else {
+                tabReg.className = 'py-3 text-amber-400 border-b-2 border-amber-400 bg-slate-800/40 transition';
+                tabLogin.className = 'py-3 text-slate-400 hover:text-slate-200 transition';
+                nameGroup.classList.remove('hidden');
+                nameInput.required = true;
+                submitBtn.textContent = 'この内容で新規登録して始める';
+            }
+        }
+
+        // パスワードの簡易ハッシュ化（SHA-256）
+        async function hashPassword(password) {
+            const msgBuffer = new TextEncoder().encode(password + '_kinran_salt');
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function handleAuthSubmit(e) {
+            e.preventDefault();
+            if (!supabaseClient) return;
+
+            const loginId = document.getElementById('auth-login-id').value.trim().toLowerCase();
+            const password = document.getElementById('auth-password').value;
+            const displayName = document.getElementById('auth-display-name').value.trim();
+            const errBox = document.getElementById('auth-error-msg');
+            const submitBtn = document.getElementById('auth-submit-btn');
+
+            errBox.classList.add('hidden');
+            submitBtn.disabled = true;
+
+            try {
+                const pwHash = await hashPassword(password);
+
+                if (authMode === 'register') {
+                    // すでに同じIDが使われていないか確認
+                    const { data: existing, error: checkErr } = await supabaseClient
+                        .from('alliance_members')
+                        .select('login_id')
+                        .eq('login_id', loginId)
+                        .maybeSingle();
+
+                    if (checkErr) throw checkErr;
+                    if (existing) {
+                        errBox.textContent = 'そのログインIDは既に他のメンバーに使用されています。別のIDにしてください。';
+                        errBox.classList.remove('hidden');
+                        submitBtn.disabled = false;
+                        return;
+                    }
+
+                    const { error: insertErr } = await supabaseClient
+                        .from('alliance_members')
+                        .insert({
+                            login_id: loginId,
+                            display_name: displayName,
+                            password_hash: pwHash,
+                            created_at: Date.now()
+                        });
+
+                    if (insertErr) throw insertErr;
+
+                    currentUser = { loginId, displayName };
+                    localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+                    showToast(`ようこそ、${displayName} さん！登録が完了しました`);
+                    onLoginSuccess();
+                } else {
+                    // ログイン照合
+                    const { data: member, error: fetchErr } = await supabaseClient
+                        .from('alliance_members')
+                        .select('*')
+                        .eq('login_id', loginId)
+                        .maybeSingle();
+
+                    if (fetchErr) throw fetchErr;
+                    if (!member || member.password_hash !== pwHash) {
+                        errBox.textContent = 'ログインIDまたはパスワードが正しくありません。';
+                        errBox.classList.remove('hidden');
+                        submitBtn.disabled = false;
+                        return;
+                    }
+
+                    currentUser = { loginId: member.login_id, displayName: member.display_name };
+                    localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+                    showToast(`${member.display_name} としてログインしました`);
+                    onLoginSuccess();
+                }
+            } catch (err) {
+                console.error('認証エラー:', err);
+                errBox.textContent = '通信エラーが発生しました: ' + err.message;
+                errBox.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+            }
+        }
+
+        async function onLoginSuccess() {
+            document.getElementById('auth-modal').classList.add('hidden');
+            document.getElementById('menu-current-user').textContent = `${currentUser.displayName} (${currentUser.loginId})`;
+            viewingMemberId = 'ME';
+            await fetchAllData(false);
+            setupRealtimeSubscription();
+        }
+
+        function logoutUser() {
+            const menu = document.getElementById('data-menu');
+            if (menu) menu.classList.add('hidden');
+            localStorage.removeItem(SESSION_KEY);
+            currentUser = null;
+            document.getElementById('auth-form').reset();
+            openAuthModal();
+        }
 
         function updateSyncBadge(status, text) {
             const badge = document.getElementById('sync-badge');
@@ -496,27 +795,29 @@
         }
 
         // --- Supabase データ取得＆リアルタイム同期 ---
-        async function fetchCharacters(showNotify = false) {
-            if (!supabaseClient) return;
+        async function fetchAllData(showNotify = false) {
+            if (!supabaseClient || !currentUser) return;
             updateSyncBadge('loading', '同期中...');
 
-            const { data, error } = await supabaseClient
-                .from('characters')
-                .select('*')
-                .order('updated_at', { ascending: false });
+            const [membersRes, charsRes] = await Promise.all([
+                supabaseClient.from('alliance_members').select('login_id, display_name, created_at').order('created_at', { ascending: true }),
+                supabaseClient.from('characters').select('*').order('updated_at', { ascending: false })
+            ]);
 
             document.getElementById('loading-state').classList.add('hidden');
 
-            if (error) {
-                console.error('データ取得エラー:', error);
+            if (membersRes.error || charsRes.error) {
+                const msg = (membersRes.error || charsRes.error).message;
                 updateSyncBadge('error', '取得失敗');
-                showToast('データの取得に失敗しました: ' + error.message, 'error');
+                showToast('データの取得に失敗しました: ' + msg, 'error');
                 return;
             }
 
-            // DBのカラム名(スネークケース)をアプリ内の形式にマッピング
-            characters = (data || []).map(row => ({
+            allianceMembers = membersRes.data || [];
+            allCharacters = (charsRes.data || []).map(row => ({
                 id: row.id,
+                ownerId: row.owner_id || 'shared',
+                ownerName: row.owner_name || '旧共有データ',
                 name: row.name,
                 rarity: row.rarity,
                 type: row.type,
@@ -531,29 +832,120 @@
                 fav: row.fav,
                 priority: row.priority,
                 memo: row.memo,
+                avatar: row.avatar || '',
                 updatedAt: row.updated_at
             }));
 
-            updateSyncBadge('connected', '共有中');
+            updateMemberDropdown();
+            updateSyncBadge('connected', '同盟共有中');
             renderCharacters();
-            if (showNotify) showToast('最新のデータに更新しました');
+            if (showNotify) showToast('最新の同盟データに更新しました');
         }
 
-        // 他の人が更新したら自動で画面を最新化する
+        function updateMemberDropdown() {
+            const select = document.getElementById('view-member-select');
+            const prevVal = viewingMemberId;
+
+            let optionsHTML = `<option value="ME" class="bg-slate-900">👤 ${escapeHTML(currentUser.displayName)} (自分・編集可)</option>`;
+            optionsHTML += `<option value="ALL" class="bg-slate-900">📊 同盟員全員の所持一覧 (閲覧)</option>`;
+
+            allianceMembers.forEach(m => {
+                if (m.login_id !== currentUser.loginId) {
+                    optionsHTML += `<option value="${escapeHTML(m.login_id)}" class="bg-slate-900">👥 ${escapeHTML(m.display_name)} の武将 (閲覧)</option>`;
+                }
+            });
+
+            // もし旧バージョンのデータ(owner_idなし)が残っていれば選択肢に出す
+            if (allCharacters.some(c => c.ownerId === 'shared')) {
+                optionsHTML += `<option value="shared" class="bg-slate-900">📁 初期共有データ (閲覧)</option>`;
+            }
+
+            select.innerHTML = optionsHTML;
+            select.value = prevVal;
+            if (!select.value) {
+                viewingMemberId = 'ME';
+                select.value = 'ME';
+            }
+            applyReadOnlyUIState();
+        }
+
+        function changeViewingMember(val) {
+            viewingMemberId = val;
+            applyReadOnlyUIState();
+            renderCharacters();
+        }
+
+        function isOwnerMode() {
+            return viewingMemberId === 'ME';
+        }
+
+        function applyReadOnlyUIState() {
+            const isOwner = isOwnerMode();
+            const addBtn = document.getElementById('btn-add-char');
+            const ownerMenu = document.getElementById('owner-only-menu-items');
+            const importLabel = document.getElementById('menu-import-label');
+            const clearBtn = document.getElementById('menu-clear-btn');
+            const banner = document.getElementById('readonly-banner');
+            const targetNameEl = document.getElementById('readonly-target-name');
+            const emptyDesc = document.getElementById('empty-state-desc');
+            const emptyActions = document.getElementById('empty-state-actions');
+
+            if (isOwner) {
+                addBtn.classList.remove('hidden');
+                ownerMenu.classList.remove('hidden');
+                importLabel.classList.remove('hidden');
+                clearBtn.classList.remove('hidden');
+                banner.classList.add('hidden');
+                emptyDesc.textContent = '右上の「武将を追加」から登録するか、一括登録で自分の武将データを追加してください。';
+                emptyActions.classList.remove('hidden');
+            } else {
+                addBtn.classList.add('hidden');
+                ownerMenu.classList.add('hidden');
+                importLabel.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+                banner.classList.remove('hidden');
+
+                if (viewingMemberId === 'ALL') {
+                    targetNameEl.textContent = '同盟員全員';
+                } else if (viewingMemberId === 'shared') {
+                    targetNameEl.textContent = '初期共有データ';
+                } else {
+                    const m = allianceMembers.find(x => x.login_id === viewingMemberId);
+                    targetNameEl.textContent = m ? `${m.display_name} さん` : viewingMemberId;
+                }
+                emptyDesc.textContent = 'このメンバーはまだ該当する武将を登録していません。';
+                emptyActions.classList.add('hidden');
+            }
+        }
+
+        function getCurrentTargetCharacters() {
+            if (!currentUser) return [];
+            if (viewingMemberId === 'ME') {
+                return allCharacters.filter(c => c.ownerId === currentUser.loginId);
+            }
+            if (viewingMemberId === 'ALL') {
+                return allCharacters;
+            }
+            return allCharacters.filter(c => c.ownerId === viewingMemberId);
+        }
+
         function setupRealtimeSubscription() {
             if (!supabaseClient) return;
             supabaseClient
-                .channel('public:characters')
+                .channel('public:alliance_sync')
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'characters' }, () => {
-                    fetchCharacters(false);
+                    fetchAllData(false);
+                })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'alliance_members' }, () => {
+                    fetchAllData(false);
                 })
                 .subscribe();
         }
 
         // --- 統計更新 ---
-        function updateStats() {
-            const total = characters.length;
-            const ownedList = characters.filter(c => c.owned);
+        function updateStats(targetList) {
+            const total = targetList.length;
+            const ownedList = targetList.filter(c => c.owned);
             const owned = ownedList.length;
             const unowned = total - owned;
             const lg = ownedList.filter(c => c.rarity === 'LG').length;
@@ -603,7 +995,9 @@
         }
 
         function renderCharacters() {
-            updateStats();
+            const baseList = getCurrentTargetCharacters();
+            updateStats(baseList);
+
             const grid = document.getElementById('character-grid');
             const emptyState = document.getElementById('empty-state');
 
@@ -613,8 +1007,8 @@
             const faction = document.getElementById('filter-faction').value;
             const sortBy = document.getElementById('sort-by').value;
 
-            let filtered = characters.filter(c => {
-                if (search && !c.name.toLowerCase().includes(search) && !(c.memo && c.memo.toLowerCase().includes(search))) {
+            let filtered = baseList.filter(c => {
+                if (search && !c.name.toLowerCase().includes(search) && !(c.memo && c.memo.toLowerCase().includes(search)) && !(c.ownerName && c.ownerName.toLowerCase().includes(search))) {
                     return false;
                 }
                 if (rarity !== 'ALL' && c.rarity !== rarity) return false;
@@ -656,6 +1050,7 @@
         }
 
         function createCardHTML(c) {
+            const isOwner = currentUser && c.ownerId === currentUser.loginId;
             const tMeta = typeMeta[c.type] || typeMeta['歩兵'];
             const starsHTML = Array.from({ length: 6 }, (_, i) =>
                 `<i class="fa-solid fa-star text-xs ${i < c.stars ? 'text-amber-400' : 'text-slate-700'}"></i>`
@@ -669,20 +1064,54 @@
                                 : c.ura === '解放済' ? 'text-indigo-300 bg-indigo-950/60 border-indigo-700/50'
                                 : 'text-slate-400 bg-slate-800/60 border-slate-700/50';
 
+            const avatarHTML = c.avatar
+                ? `<div class="relative w-12 h-12 rounded-xl overflow-hidden border border-slate-700 shrink-0 bg-slate-800 shadow">
+                     <img src="${escapeHTML(c.avatar)}" alt="${escapeHTML(c.name)}" class="w-full h-full object-cover" onerror="this.style.display='none'">
+                     <span class="rarity-${c.rarity} absolute bottom-0 right-0 text-[9px] font-extrabold px-1 rounded-tl leading-tight">${c.rarity}</span>
+                   </div>`
+                : `<span class="rarity-${c.rarity} font-extrabold text-xs px-2.5 py-1.5 rounded-md tracking-wider shadow shrink-0">
+                     ${c.rarity}
+                   </span>`;
+
+            // 自分のカードの場合のみ編集・削除ボタンを表示
+            const actionButtonsHTML = isOwner ? `
+                <div class="flex items-center gap-0.5 shrink-0">
+                    <button onclick="toggleFav('${c.id}')" class="p-1.5 rounded-lg hover:bg-slate-800 transition ${c.fav ? 'text-rose-500' : 'text-slate-600'}" title="お気に入り切替">
+                        <i class="fa-solid fa-heart"></i>
+                    </button>
+                    <button onclick="openModal('${c.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-slate-800 transition" title="編集">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                    <button onclick="confirmDelete('${c.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-slate-800 transition" title="削除">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+            ` : `
+                <div class="shrink-0">
+                    ${c.fav ? '<i class="fa-solid fa-heart text-rose-500/80 text-xs" title="お気に入り"></i>' : ''}
+                </div>
+            `;
+
+            // 「同盟員全員」タブを見ているときは持ち主バッジを表示
+            const ownerTagHTML = viewingMemberId === 'ALL' ? `
+                <div class="mb-2 flex items-center justify-between text-[11px] bg-slate-950/80 border border-slate-800 rounded-md px-2 py-1">
+                    <span class="text-amber-300 font-semibold truncate"><i class="fa-solid fa-user text-slate-500 mr-1"></i>${escapeHTML(c.ownerName)}</span>
+                </div>
+            ` : '';
+
             return `
             <div class="bg-slate-900 border ${c.priority ? 'border-amber-500/60 shadow-md shadow-amber-950/30' : 'border-slate-800'} rounded-xl p-4 flex flex-col justify-between transition hover:border-slate-600 ${!c.owned ? 'opacity-75' : ''}">
                 <div>
+                    ${ownerTagHTML}
                     <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-center gap-2.5">
-                            <span class="rarity-${c.rarity} font-extrabold text-xs px-2.5 py-1 rounded-md tracking-wider shadow">
-                                ${c.rarity}
-                            </span>
-                            <div>
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            ${avatarHTML}
+                            <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
-                                    <h3 class="font-bold text-base text-slate-100 leading-tight">${escapeHTML(c.name)}</h3>
-                                    ${c.priority ? '<i class="fa-solid fa-fire-flame-curved text-amber-400 text-xs" title="育成優先"></i>' : ''}
+                                    <h3 class="font-bold text-base text-slate-100 leading-tight truncate">${escapeHTML(c.name)}</h3>
+                                    ${c.priority ? '<i class="fa-solid fa-fire-flame-curved text-amber-400 text-xs shrink-0" title="育成優先"></i>' : ''}
                                 </div>
-                                <div class="flex items-center gap-2 mt-1 text-xs text-slate-400">
+                                <div class="flex items-center gap-1.5 mt-1 text-xs text-slate-400">
                                     <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${tMeta.bg} ${tMeta.color}">
                                         <i class="fa-solid ${tMeta.icon} text-[10px]"></i> ${c.type}
                                     </span>
@@ -690,18 +1119,7 @@
                                 </div>
                             </div>
                         </div>
-
-                        <div class="flex items-center gap-1">
-                            <button onclick="toggleFav('${c.id}')" class="p-1.5 rounded-lg hover:bg-slate-800 transition ${c.fav ? 'text-rose-500' : 'text-slate-600'}" title="お気に入り切替">
-                                <i class="fa-solid fa-heart"></i>
-                            </button>
-                            <button onclick="openModal('${c.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-slate-800 transition" title="編集">
-                                <i class="fa-solid fa-pen-to-square"></i>
-                            </button>
-                            <button onclick="confirmDelete('${c.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-slate-800 transition" title="削除">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </div>
+                        ${actionButtonsHTML}
                     </div>
 
                     <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between">
@@ -742,13 +1160,15 @@
 
         // --- モーダル制御 ---
         function openModal(id = null) {
+            if (!currentUser || !isOwnerMode()) return;
             const modal = document.getElementById('character-modal');
             const title = document.getElementById('modal-title');
             const form = document.getElementById('character-form');
             form.reset();
+            clearAvatar();
 
             if (id) {
-                const char = characters.find(c => c.id === id);
+                const char = allCharacters.find(c => c.id === id && c.ownerId === currentUser.loginId);
                 if (!char) return;
                 title.innerHTML = '<i class="fa-solid fa-user-pen"></i> 武将情報の編集';
                 document.getElementById('char-id').value = char.id;
@@ -766,6 +1186,14 @@
                 document.getElementById('char-fav').checked = char.fav;
                 document.getElementById('char-priority').checked = char.priority;
                 document.getElementById('char-memo').value = char.memo || '';
+
+                if (char.avatar) {
+                    document.getElementById('char-avatar-data').value = char.avatar;
+                    if (char.avatar.startsWith('http')) {
+                        document.getElementById('char-avatar-url').value = char.avatar;
+                    }
+                    setAvatarPreview(char.avatar);
+                }
             } else {
                 title.innerHTML = '<i class="fa-solid fa-user-plus"></i> 武将の新規登録';
                 document.getElementById('char-id').value = '';
@@ -780,22 +1208,77 @@
             document.getElementById('character-modal').classList.add('hidden');
         }
 
-        // --- Supabase への保存・更新 ---
+        // --- 画像アップロード＆圧縮処理 ---
+        function setAvatarPreview(src) {
+            const box = document.getElementById('avatar-preview-box');
+            if (src) {
+                box.innerHTML = `<img src="${escapeHTML(src)}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<i class=\\'fa-solid fa-triangle-exclamation text-red-400\\'></i>'">`;
+            } else {
+                box.innerHTML = `<i class="fa-solid fa-user-shield text-slate-500 text-2xl"></i>`;
+            }
+        }
+
+        function previewAvatarUrl(url) {
+            const trimmed = url.trim();
+            document.getElementById('char-avatar-data').value = trimmed;
+            setAvatarPreview(trimmed);
+        }
+
+        function clearAvatar() {
+            document.getElementById('char-avatar-data').value = '';
+            document.getElementById('char-avatar-url').value = '';
+            document.getElementById('char-avatar-file').value = '';
+            setAvatarPreview('');
+        }
+
+        function handleAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const size = 140;
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+
+                    const minSide = Math.min(img.width, img.height);
+                    const sx = (img.width - minSide) / 2;
+                    const sy = (img.height - minSide) / 2;
+                    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+                    document.getElementById('char-avatar-data').value = compressedDataUrl;
+                    document.getElementById('char-avatar-url').value = '';
+                    setAvatarPreview(compressedDataUrl);
+                    showToast('画像を最適化してセットしました');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- 武将の保存・お気に入り切替 ---
         async function saveCharacter(e) {
             e.preventDefault();
-            if (!supabaseClient) {
-                showToast('Supabaseの接続設定が完了していません', 'error');
-                return;
-            }
+            if (!supabaseClient || !currentUser || !isOwnerMode()) return;
 
-            const submitBtn = document.getElementById('save-submit-btn');
-            submitBtn.disabled = true;
-            submitBtn.textContent = '保存中...';
+            const btn = document.getElementById('save-submit-btn');
+            btn.disabled = true;
+            btn.textContent = '保存中...';
 
             const id = document.getElementById('char-id').value;
-            const dbRow = {
-                id: id || 'char_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                name: document.getElementById('char-name').value.trim(),
+            const charId = id || `${currentUser.loginId}_char_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+            const name = document.getElementById('char-name').value.trim();
+
+            const payload = {
+                id: charId,
+                owner_id: currentUser.loginId,
+                owner_name: currentUser.displayName,
+                name: name,
                 rarity: document.getElementById('char-rarity').value,
                 type: document.getElementById('char-type').value,
                 faction: document.getElementById('char-faction').value,
@@ -809,30 +1292,30 @@
                 fav: document.getElementById('char-fav').checked,
                 priority: document.getElementById('char-priority').checked,
                 memo: document.getElementById('char-memo').value.trim(),
+                avatar: document.getElementById('char-avatar-data').value.trim() || null,
                 updated_at: Date.now()
             };
 
             const { error } = await supabaseClient
                 .from('characters')
-                .upsert(dbRow);
+                .upsert(payload);
 
-            submitBtn.disabled = false;
-            submitBtn.textContent = '保存する';
+            btn.disabled = false;
+            btn.textContent = '保存する';
 
             if (error) {
-                console.error('保存エラー:', error);
                 showToast('保存に失敗しました: ' + error.message, 'error');
                 return;
             }
 
-            showToast(`「${dbRow.name}」をクラウドに保存しました`);
+            showToast(id ? `「${name}」を更新しました` : `「${name}」を登録しました`);
             closeModal();
-            await fetchCharacters();
+            await fetchAllData();
         }
 
         async function toggleFav(id) {
-            if (!supabaseClient) return;
-            const char = characters.find(c => c.id === id);
+            if (!supabaseClient || !currentUser || !isOwnerMode()) return;
+            const char = allCharacters.find(c => c.id === id && c.ownerId === currentUser.loginId);
             if (!char) return;
 
             const newFav = !char.fav;
@@ -842,11 +1325,254 @@
             const { error } = await supabaseClient
                 .from('characters')
                 .update({ fav: newFav })
-                .eq('id', id);
+                .eq('id', id)
+                .eq('owner_id', currentUser.loginId);
 
             if (error) {
-                showToast('更新に失敗しました', 'error');
-                await fetchCharacters();
+                showToast('お気に入り更新に失敗しました', 'error');
+                await fetchAllData();
+            }
+        }
+
+        // --- テキスト一括登録モーダル ---
+        function openBulkModal() {
+            if (!currentUser || !isOwnerMode()) return;
+            const menu = document.getElementById('data-menu');
+            if (menu) menu.classList.add('hidden');
+            document.getElementById('bulk-text').value = '';
+            document.getElementById('bulk-modal').classList.remove('hidden');
+            document.getElementById('bulk-text').focus();
+        }
+
+        function closeBulkModal() {
+            document.getElementById('bulk-modal').classList.add('hidden');
+        }
+
+        async function processBulkImport() {
+            if (!supabaseClient || !currentUser || !isOwnerMode()) return;
+            const rawText = document.getElementById('bulk-text').value.trim();
+            if (!rawText) {
+                showToast('テキストを入力してください', 'error');
+                return;
+            }
+
+            const isOwned = document.getElementById('bulk-owned').checked;
+            const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+            const validRarities = ['LG', 'UR', 'SR', 'R', 'N'];
+            const validTypes = ['盾兵', '歩兵', '騎兵', '弓兵'];
+            const validFactions = ['秦', '趙', '魏', '楚', '斉', '燕', '韓', 'その他'];
+
+            const now = Date.now();
+            const rows = lines.map((line, idx) => {
+                const parts = line.split(/[,，\t]/).map(p => p.trim());
+                const name = parts[0];
+                const rarity = validRarities.includes((parts[1] || '').toUpperCase()) ? parts[1].toUpperCase() : 'UR';
+
+                let type = '歩兵';
+                if (parts[2]) {
+                    if (validTypes.includes(parts[2])) type = parts[2];
+                    else if (parts[2].includes('盾')) type = '盾兵';
+                    else if (parts[2].includes('騎')) type = '騎兵';
+                    else if (parts[2].includes('弓')) type = '弓兵';
+                }
+
+                const faction = validFactions.includes(parts[3]) ? parts[3] : '秦';
+
+                return {
+                    id: `${currentUser.loginId}_bulk_${now}_${idx}_${Math.random().toString(36).substr(2, 4)}`,
+                    owner_id: currentUser.loginId,
+                    owner_name: currentUser.displayName,
+                    name: name,
+                    rarity: rarity,
+                    type: type,
+                    faction: faction,
+                    stars: 0,
+                    level: 1,
+                    swords: 0,
+                    skill: '未育成',
+                    ura: 'なし',
+                    lg_status: rarity === 'LG' ? 'LG覚醒1' : '対象外',
+                    owned: isOwned,
+                    fav: false,
+                    priority: false,
+                    memo: '',
+                    updated_at: now - idx
+                };
+            }).filter(r => r.name);
+
+            if (rows.length === 0) return;
+
+            const { error } = await supabaseClient
+                .from('characters')
+                .upsert(rows);
+
+            if (error) {
+                showToast('一括登録に失敗しました: ' + error.message, 'error');
+                return;
+            }
+
+            closeBulkModal();
+            await fetchAllData();
+            showToast(`${rows.length}名の武将を一括登録しました！`);
+        }
+
+        // --- 主要武将プリセット一括追加（自分用カタログ生成） ---
+        async function loadSampleData(silent = false) {
+            if (!silent) {
+                const menu = document.getElementById('data-menu');
+                if (menu) menu.classList.add('hidden');
+            }
+            if (!supabaseClient || !currentUser || !isOwnerMode()) return;
+
+            const now = Date.now();
+            const masterList = [
+                // 秦国
+                { key: 'shin', name: '信', rarity: 'LG', type: '歩兵', faction: '秦' },
+                { key: 'ouki', name: '王騎', rarity: 'LG', type: '騎兵', faction: '秦' },
+                { key: 'kyoukai', name: '羌瘣', rarity: 'LG', type: '歩兵', faction: '秦' },
+                { key: 'karyoten', name: '河了貂', rarity: 'UR', type: '弓兵', faction: '秦' },
+                { key: 'eisei', name: '嬴政', rarity: 'LG', type: '弓兵', faction: '秦' },
+                { key: 'youtanwa', name: '楊端和', rarity: 'LG', type: '歩兵', faction: '秦' },
+                { key: 'bajio', name: 'バジオウ', rarity: 'LG', type: '歩兵', faction: '秦' },
+                { key: 'tajifu', name: 'タジフ', rarity: 'UR', type: '歩兵', faction: '秦' },
+                { key: 'shunmen', name: 'シュンメン', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'kanki', name: '桓騎', rarity: 'LG', type: '弓兵', faction: '秦' },
+                { key: 'zenou', name: 'ゼノウ', rarity: 'UR', type: '歩兵', faction: '秦' },
+                { key: 'raido', name: '雷土', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'kokuou', name: '黒桜', rarity: 'UR', type: '弓兵', faction: '秦' },
+                { key: 'maron', name: '摩論', rarity: 'UR', type: '弓兵', faction: '秦' },
+                { key: 'ousen', name: '王翦', rarity: 'LG', type: '盾兵', faction: '秦' },
+                { key: 'akou', name: '亜光', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'makou', name: '麻鉱', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'denrimi', name: '田里弥', rarity: 'UR', type: '歩兵', faction: '秦' },
+                { key: 'souou', name: '倉央', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'shiryou', name: '糸凌', rarity: 'UR', type: '歩兵', faction: '秦' },
+                { key: 'moubu', name: '蒙武', rarity: 'LG', type: '騎兵', faction: '秦' },
+                { key: 'tou', name: '騰', rarity: 'LG', type: '騎兵', faction: '秦' },
+                { key: 'rokuomi', name: '録嗚未', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'ryuukoku', name: '隆国', rarity: 'UR', type: '弓兵', faction: '秦' },
+                { key: 'kanou', name: '干央', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'mouten', name: '蒙恬', rarity: 'LG', type: '騎兵', faction: '秦' },
+                { key: 'rikusen', name: '陸仙', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'ouhon', name: '王賁', rarity: 'LG', type: '騎兵', faction: '秦' },
+                { key: 'akakin', name: '亜花錦', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'kanjou', name: '関常', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'hyoukou', name: '麃公', rarity: 'LG', type: '騎兵', faction: '秦' },
+                { key: 'mougou', name: '蒙驁', rarity: 'LG', type: '盾兵', faction: '秦' },
+                { key: 'shoubunkun', name: '昌文君', rarity: 'UR', type: '歩兵', faction: '秦' },
+                { key: 'shouheikun', name: '昌平君', rarity: 'LG', type: '騎兵', faction: '秦' },
+                { key: 'kyourei', name: '羌礼', rarity: 'UR', type: '歩兵', faction: '秦' },
+                { key: 'heki', name: '壁', rarity: 'UR', type: '歩兵', faction: '秦' },
+                { key: 'enyu', name: '渕', rarity: 'UR', type: '歩兵', faction: '秦' },
+                { key: 'sosui', name: '楚水', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'naki', name: '那貴', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'garo', name: '我呂', rarity: 'UR', type: '騎兵', faction: '秦' },
+                { key: 'suugen', name: '崇原', rarity: 'UR', type: '歩兵', faction: '秦' },
+                { key: 'kyou', name: '摎', rarity: 'LG', type: '騎兵', faction: '秦' },
+                { key: 'hakuki', name: '白起', rarity: 'LG', type: '盾兵', faction: '秦' },
+                { key: 'shiba_saku', name: '司馬錯', rarity: 'LG', type: '騎兵', faction: '秦' },
+                { key: 'koshou', name: '胡傷', rarity: 'UR', type: '弓兵', faction: '秦' },
+                { key: 'ryofui', name: '呂不韋', rarity: 'LG', type: '弓兵', faction: '秦' },
+                { key: 'sai', name: '蔡沢', rarity: 'UR', type: '弓兵', faction: '秦' },
+                { key: 'rishi', name: '李斯', rarity: 'UR', type: '弓兵', faction: '秦' },
+
+                // 趙国
+                { key: 'riboku', name: '李牧', rarity: 'LG', type: '騎兵', faction: '趙' },
+                { key: 'houken', name: '龐煖', rarity: 'LG', type: '歩兵', faction: '趙' },
+                { key: 'renpa', name: '廉頗', rarity: 'LG', type: '騎兵', faction: '趙' },
+                { key: 'rinko', name: '輪虎', rarity: 'LG', type: '騎兵', faction: '趙' },
+                { key: 'kaishibou', name: '介子坊', rarity: 'UR', type: '歩兵', faction: '趙' },
+                { key: 'kyouen', name: '姜燕', rarity: 'UR', type: '弓兵', faction: '趙' },
+                { key: 'genpou', name: '玄峰', rarity: 'UR', type: '弓兵', faction: '趙' },
+                { key: 'keisha', name: '慶舎', rarity: 'LG', type: '弓兵', faction: '趙' },
+                { key: 'kisui', name: '紀彗', rarity: 'UR', type: '騎兵', faction: '趙' },
+                { key: 'batei', name: '馬呈', rarity: 'UR', type: '騎兵', faction: '趙' },
+                { key: 'ryuutou', name: '劉冬', rarity: 'UR', type: '弓兵', faction: '趙' },
+                { key: 'shibashou', name: '司馬尚', rarity: 'LG', type: '歩兵', faction: '趙' },
+                { key: 'kaine', name: 'カイネ', rarity: 'UR', type: '騎兵', faction: '趙' },
+                { key: 'futei', name: '傅抵', rarity: 'UR', type: '歩兵', faction: '趙' },
+                { key: 'shunsuiju', name: '舜水樹', rarity: 'UR', type: '騎兵', faction: '趙' },
+                { key: 'bananji', name: '馬南慈', rarity: 'LG', type: '騎兵', faction: '趙' },
+                { key: 'gyoun', name: '堯雲', rarity: 'LG', type: '騎兵', faction: '趙' },
+                { key: 'chougaryuu', name: '趙峩龍', rarity: 'UR', type: '弓兵', faction: '趙' },
+                { key: 'rinshoujo', name: '藺相如', rarity: 'LG', type: '弓兵', faction: '趙' },
+                { key: 'chousha', name: '趙奢', rarity: 'LG', type: '騎兵', faction: '趙' },
+                { key: 'mangoku', name: '万極', rarity: 'UR', type: '騎兵', faction: '趙' },
+                { key: 'kousonryuu', name: '公孫龍', rarity: 'UR', type: '盾兵', faction: '趙' },
+
+                // 魏国
+                { key: 'gohoumei', name: '呉鳳明', rarity: 'LG', type: '弓兵', faction: '魏' },
+                { key: 'gaimou', name: '凱孟', rarity: 'LG', type: '騎兵', faction: '魏' },
+                { key: 'gokei', name: '呉慶', rarity: 'LG', type: '騎兵', faction: '魏' },
+                { key: 'ranbihaku', name: '乱美迫', rarity: 'UR', type: '騎兵', faction: '魏' },
+                { key: 'reiou', name: '霊凰', rarity: 'UR', type: '弓兵', faction: '魏' },
+                { key: 'shibaku', name: '紫伯', rarity: 'LG', type: '騎兵', faction: '魏' },
+                { key: 'tai_roji', name: '太呂慈', rarity: 'UR', type: '盾兵', faction: '魏' },
+
+                // 楚国
+                { key: 'kanmei', name: '汗明', rarity: 'LG', type: '歩兵', faction: '楚' },
+                { key: 'karin', name: '媧燐', rarity: 'LG', type: '歩兵', faction: '楚' },
+                { key: 'kouyoku', name: '項翼', rarity: 'UR', type: '歩兵', faction: '楚' },
+                { key: 'hakurei', name: '白麗', rarity: 'UR', type: '弓兵', faction: '楚' },
+                { key: 'rinbukun', name: '臨武君', rarity: 'UR', type: '歩兵', faction: '楚' },
+                { key: 'shunshinkun', name: '春申君', rarity: 'LG', type: '弓兵', faction: '楚' },
+                { key: 'man_u', name: '満羽', rarity: 'LG', type: '騎兵', faction: '楚' },
+                { key: 'sento_un', name: '千斗雲', rarity: 'UR', type: '騎兵', faction: '楚' },
+                { key: 'juukouou', name: '寿胡王', rarity: 'UR', type: '弓兵', faction: '楚' },
+
+                // 燕・韓・斉・その他
+                { key: 'orudo', name: 'オルド', rarity: 'LG', type: '騎兵', faction: '燕' },
+                { key: 'geki', name: '劇辛', rarity: 'UR', type: '騎兵', faction: '燕' },
+                { key: 'seikai', name: '成恢', rarity: 'LG', type: '弓兵', faction: '韓' },
+                { key: 'chou_in', name: '張印', rarity: 'UR', type: '歩兵', faction: '韓' },
+                { key: 'ouken', name: '王建王', rarity: 'UR', type: '弓兵', faction: '斉' },
+                { key: 'rozo', name: 'ロゾ', rarity: 'LG', type: '歩兵', faction: 'その他' },
+                { key: 'bunen', name: 'ブネン', rarity: 'UR', type: '歩兵', faction: 'その他' }
+            ];
+
+            const myChars = allCharacters.filter(c => c.ownerId === currentUser.loginId);
+            const existingNames = new Set(myChars.map(c => c.name));
+
+            const toInsert = masterList
+                .filter(item => !existingNames.has(item.name))
+                .map((item, idx) => ({
+                    id: `${currentUser.loginId}_preset_${item.key}`,
+                    owner_id: currentUser.loginId,
+                    owner_name: currentUser.displayName,
+                    name: item.name,
+                    rarity: item.rarity,
+                    type: item.type,
+                    faction: item.faction,
+                    stars: 0,
+                    level: 1,
+                    swords: 0,
+                    skill: '未育成',
+                    ura: 'なし',
+                    lg_status: item.rarity === 'LG' ? 'LG覚醒1' : '対象外',
+                    owned: false,
+                    fav: false,
+                    priority: false,
+                    memo: '',
+                    updated_at: now - (idx * 100)
+                }));
+
+            if (toInsert.length === 0) {
+                if (!silent) showToast('主要武将はすべて既に追加されています', 'info');
+                return;
+            }
+
+            const { error } = await supabaseClient
+                .from('characters')
+                .upsert(toInsert);
+
+            if (error) {
+                showToast('一括追加に失敗しました: ' + error.message, 'error');
+                return;
+            }
+
+            await fetchAllData(false);
+            if (!silent) {
+                showToast(`${toInsert.length}名の主要武将を追加しました！編集ボタンから所持・覚醒状況を入力できます`);
             }
         }
 
@@ -867,58 +1593,60 @@
         }
 
         function confirmDelete(id) {
-            const char = characters.find(c => c.id === id);
+            if (!currentUser || !isOwnerMode()) return;
+            const char = allCharacters.find(c => c.id === id && c.ownerId === currentUser.loginId);
             if (!char) return;
             openConfirmModal(
                 '武将の削除',
-                `「${char.name} (${char.rarity})」をクラウドから削除しますか？共有している全員の画面からも消えます。`,
+                `「${char.name} (${char.rarity})」をあなたのリストから削除しますか？`,
                 async () => {
-                    if (!supabaseClient) return;
                     const { error } = await supabaseClient
                         .from('characters')
                         .delete()
-                        .eq('id', id);
+                        .eq('id', id)
+                        .eq('owner_id', currentUser.loginId);
 
                     if (error) {
                         showToast('削除に失敗しました: ' + error.message, 'error');
                         return;
                     }
                     showToast(`「${char.name}」を削除しました`, 'info');
-                    await fetchCharacters();
+                    await fetchAllData();
                 }
             );
         }
 
         function confirmClearAll() {
+            if (!currentUser || !isOwnerMode()) return;
             toggleDataMenu();
             openConfirmModal(
-                '全データの削除',
-                'クラウド上の全ての武将データを削除しますか？この操作は取り消せません。',
+                '自分の全データ削除',
+                `あなた（${currentUser.displayName}）が登録した全ての武将データを削除しますか？（他の同盟員のデータは消えません）`,
                 async () => {
-                    if (!supabaseClient) return;
                     const { error } = await supabaseClient
                         .from('characters')
                         .delete()
-                        .neq('id', '');
+                        .eq('owner_id', currentUser.loginId);
 
                     if (error) {
                         showToast('全削除に失敗しました: ' + error.message, 'error');
                         return;
                     }
-                    showToast('全データを削除しました', 'info');
-                    await fetchCharacters();
+                    showToast('自分の全データを削除しました', 'info');
+                    await fetchAllData();
                 }
             );
         }
 
-        // --- データ入出力＆サンプル ---
+        // --- データ入出力 ---
         function toggleDataMenu() {
             document.getElementById('data-menu').classList.toggle('hidden');
         }
 
         function exportData() {
             toggleDataMenu();
-            const dataStr = JSON.stringify(characters, null, 2);
+            const targetList = getCurrentTargetCharacters();
+            const dataStr = JSON.stringify(targetList, null, 2);
             const blob = new Blob([dataStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -933,7 +1661,7 @@
         async function importData(event) {
             toggleDataMenu();
             const file = event.target.files[0];
-            if (!file || !supabaseClient) return;
+            if (!file || !supabaseClient || !currentUser || !isOwnerMode()) return;
 
             const reader = new FileReader();
             reader.onload = async (e) => {
@@ -941,8 +1669,10 @@
                     const imported = JSON.parse(e.target.result);
                     if (!Array.isArray(imported)) throw new Error('Invalid format');
 
-                    const rows = imported.map(c => ({
-                        id: c.id || 'char_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                    const rows = imported.map((c, idx) => ({
+                        id: `${currentUser.loginId}_imp_${Date.now()}_${idx}_${Math.random().toString(36).substr(2, 4)}`,
+                        owner_id: currentUser.loginId,
+                        owner_name: currentUser.displayName,
                         name: c.name,
                         rarity: c.rarity || 'UR',
                         type: c.type || '歩兵',
@@ -957,7 +1687,8 @@
                         fav: Boolean(c.fav),
                         priority: Boolean(c.priority),
                         memo: c.memo || '',
-                        updated_at: c.updatedAt || c.updated_at || Date.now()
+                        avatar: c.avatar || null,
+                        updated_at: Date.now() - idx
                     }));
 
                     const { error } = await supabaseClient
@@ -966,44 +1697,14 @@
 
                     if (error) throw error;
 
-                    await fetchCharacters();
-                    showToast(`${rows.length}件の武将データをクラウドにインポートしました`);
+                    await fetchAllData();
+                    showToast(`${rows.length}件の武将データを自分のリストにインポートしました`);
                 } catch (err) {
                     showToast('インポートに失敗しました: ' + err.message, 'error');
                 }
                 event.target.value = '';
             };
             reader.readAsText(file);
-        }
-
-        async function loadSampleData() {
-            toggleDataMenu();
-            if (!supabaseClient) {
-                showToast('Supabaseの接続設定が完了していません', 'error');
-                return;
-            }
-
-            const now = Date.now();
-            const samples = [
-                { id: 'sample_1', name: '信', rarity: 'LG', type: '歩兵', faction: '秦', stars: 6, level: 95, swords: 12, skill: '全MAX', ura: '極', lg_status: 'LG覚醒3', owned: true, fav: true, priority: true, memo: '飛信隊隊長。周回から高難度まで万能の主力アタッカー。', updated_at: now },
-                { id: 'sample_2', name: '王騎', rarity: 'LG', type: '騎兵', faction: '秦', stars: 6, level: 90, swords: 5, skill: '全MAX', ura: '極', lg_status: 'LG覚醒2', owned: true, fav: true, priority: false, memo: '秦国六大将軍。騎兵編成の要・総大将スキルが強力。', updated_at: now - 1000 },
-                { id: 'sample_3', name: '李牧', rarity: 'LG', type: '騎兵', faction: '趙', stars: 5, level: 85, swords: 0, skill: '育成中', ura: '解放済', lg_status: 'LG覚醒1', owned: true, fav: true, priority: true, memo: '趙国三大天。計略・防陣戦術の要。裏スキル極を目指す。', updated_at: now - 2000 },
-                { id: 'sample_4', name: '羌瘣', rarity: 'UR', type: '歩兵', faction: '秦', stars: 6, level: 88, swords: 8, skill: '全MAX', ura: '極', lg_status: '対象外', owned: true, fav: true, priority: false, memo: '高速移動・クリティカル連撃が強力。', updated_at: now - 3000 },
-                { id: 'sample_5', name: '河了貂', rarity: 'UR', type: '弓兵', faction: '秦', stars: 6, level: 80, swords: 0, skill: '全MAX', ura: '解放済', lg_status: '対象外', owned: true, fav: false, priority: false, memo: '軍師枠・バフ要員として必須級。', updated_at: now - 4000 },
-                { id: 'sample_6', name: '龐煖', rarity: 'LG', type: '歩兵', faction: '趙', stars: 4, level: 80, swords: 0, skill: '育成中', ura: '未解放', lg_status: 'LG覚醒1', owned: false, fav: false, priority: true, memo: '単騎突破・武力特化。次回ピックアップで確保したい。', updated_at: now - 5000 }
-            ];
-
-            const { error } = await supabaseClient
-                .from('characters')
-                .upsert(samples);
-
-            if (error) {
-                showToast('サンプル追加に失敗しました: ' + error.message, 'error');
-                return;
-            }
-
-            await fetchCharacters();
-            showToast('サンプル武将をクラウドに追加しました');
         }
 
         // --- ユーティリティ ---
